@@ -1,8 +1,6 @@
 "use client"
 
-import type React from "react"
-
-import { useState } from "react"
+import React, { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -16,29 +14,31 @@ export default function HomePage() {
   const [error, setError] = useState("")
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setIsLoading(true)
-    setError("")
-    setSummary("")
+    e.preventDefault();
+    setIsLoading(true);
+    setError("");
+    setSummary("");
 
-    // Симуляция загрузки для демонстрации дизайна
-    setTimeout(() => {
-      if (url.includes("youtube.com") || url.includes("youtu.be")) {
-        setSummary(`Это краткое содержание видео по ссылке: ${url}
+    try {
+      const response = await fetch("/api/summarize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ youtubeUrl: url }),
+      });
 
-Основные моменты:
-• Видео рассказывает о важных концепциях
-• Автор делится практическими советами
-• Представлены примеры и кейсы
-• Даны рекомендации для дальнейшего изучения
-
-Заключение: Видео содержит полезную информацию для целевой аудитории и может быть рекомендовано к просмотру.`)
-      } else {
-        setError("Пожалуйста, введите корректную ссылку на YouTube видео")
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Произошла ошибка на сервере");
       }
-      setIsLoading(false)
-    }, 2000)
-  }
+
+      const data = await response.json();
+      setSummary(data.summary);
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-card to-background">
